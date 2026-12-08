@@ -57,3 +57,32 @@ def merge_tables(sales_df, inventory_df, calendar_df): #merge sales with invento
     df = sales_df.merge(inv_cols, on='unique_id', how='left')
     df = df.merge(cal_cols, on=['date', 'warehouse'], how='left')
     return df
+
+def add_date_features(df):
+    df= df.copy()
+    dates = pd.to_datetime(df['date'])
+    df['day_of_week'] = dates.dt.dayofweek #0=monday 6=sunday
+    df['day_of_month'] = dates.dt.day #1-31
+    df ['month'] = dates.dt.month 
+    df['is_weekend'] = (df['day_of_week'] >=5).astype(int) #1 if weekend, astype int to convert true/false into 0 and 1
+    return df
+
+def encode_categories(train_df, test_df):
+    train_df= train_df.copy()
+    test_df=test_df.copy()
+    category_cols = ['warehouse', 'L1_category_name_en', 'L2_category_name_en']
+
+    for col in category_cols:
+        categories= sorted(train_df[col].dropna().unique()) #taking values from train only to not leak data
+        category_map = {catg: i for i, catg in enumerate(categories)} #change categories to int 
+        train_df[col + '_code'] = train_df[col].map(category_map).fillna(-1).astype(int) #fillna -1 for unknown categories in test set
+        test_df[col + '_code'] = test_df[col].map(category_map).fillna(-1).astype(int)
+
+    return train_df, test_df
+
+""" def add_lag_rolling(train_df, test_df)
+    tr =train_df.copy()
+    ts= test_df.copy()
+    tr['is_train']=1
+    ts['is_train']=0
+"""
