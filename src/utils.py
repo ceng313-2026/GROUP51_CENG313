@@ -41,3 +41,12 @@ def save_submission(test_df, predictions, filename='submission_baseline.csv'):
     })
     sub.to_csv(filename, index=False)
     return sub
+
+def get_time_fold(df, fold=0, val_days=14): #get train and validation data for a specific fold
+    dates=pd.to_datetime(df['date'])
+    max_date =dates.max() #find max date in the data
+    val_end=max_date- pd.Timedelta(days=fold*val_days) #end date for validation
+    cutoff_date= val_end - pd.Timedelta(days=val_days) #cutoff date for training
+    train_part = df[dates<=cutoff_date].copy() #training data
+    val_part=df[(dates>cutoff_date) & (dates<=val_end)].copy() #validation data
+    return train_part, val_part

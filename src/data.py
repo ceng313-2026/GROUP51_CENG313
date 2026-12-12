@@ -128,7 +128,7 @@ def add_lag_rolling(train_df, test_df):
     combined[float_cols] = combined[float_cols].astype('float32') 
     
     new_train = combined[combined['is_train'] == 1].sort_values('original_index').drop(columns=['is_train', 'original_index']).reset_index(drop=True)
-    new_test = combined[combined['is_train'] == 0].sort_values('original_index').drop(columns=['is_train', 'original_index', 'sales', 'total_orders', 'availability'], errors='ignore').reset_index(drop=True)
+    new_test = combined[combined['is_train'] == 0].sort_values('original_index').drop(columns=['is_train', 'original_index', 'sales', 'availability'], errors='ignore').reset_index(drop=True)
 
     return new_train, new_test
 
