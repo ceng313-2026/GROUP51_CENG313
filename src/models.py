@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from src.utils import calculate_metrics
 from sklearn.linear_model import Ridge
+from sklearn.tree import DecisionTreeRegressor
 
 
 def predict_mean_baseline(train_df, target_df): #mean sales per product
@@ -61,3 +62,38 @@ def predict_ridge_baseline(train_df, target_df):
     preds = model.predict(target_df[features].fillna(0))
     preds = np.clip(preds, 0, None) #no negative sales
     return preds
+
+
+def get_feature_cols(df):
+    #keep only numeric feature columns for tree models
+    exclude_cols = [
+        'unique_id', 'product_unique_id', 'date', 'sales', 'availability', 'weight',
+        'warehouse', 'L1_category_name_en', 'L2_category_name_en'
+    ]
+    return [col for col in df.columns if col not in exclude_cols]
+
+
+def predict_decision_tree(train_df, target_df, feature_cols, max_depth=10, recent_days=90):
+    #use recent window so single tree captures current sales level and trains fast
+    dates = pd.to_datetime(train_df['date'])
+    recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
+    recent = recent.dropna(subset=['lag_14'])
+
+    X_train = recent[feature_cols].fillna(0)
+    y_train = recent['sales'].values
+    X_target = target_df[feature_cols].fillna(0)
+
+    model = DecisionTreeRegressor(max_depth=max_depth, min_samples_leaf=10, random_state=42)
+    if 'weight' in recent.columns:
+        train_weights = recent['weight'].fillna(1.0).values
+        model.fit(X_train, y_train, sample_weight=train_weights)
+    else:
+        train_weights = None
+        model.fit(X_train, y_train)
+
+    train_preds = np.clip(model.predict(X_train), 0, None)
+    train_wmae = calculate_metrics(y_train, train_preds, train_weights)['WMAE']
+
+    preds = model.predict(X_target)
+    preds = np.clip(preds, 0, None) #no negative sales
+    return preds, train_wmae
