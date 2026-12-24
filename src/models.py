@@ -3,6 +3,7 @@ import numpy as np
 from src.utils import calculate_metrics
 from sklearn.linear_model import Ridge
 from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
 
 
 def predict_mean_baseline(train_df, target_df): #mean sales per product
@@ -97,3 +98,31 @@ def predict_decision_tree(train_df, target_df, feature_cols, max_depth=10, recen
     preds = model.predict(X_target)
     preds = np.clip(preds, 0, None) #no negative sales
     return preds, train_wmae
+
+
+def predict_random_forest(train_df, target_df, feature_cols, n_estimators=60, max_depth=14, recent_days=120):
+    #average multiple trees to reduce single tree overfitting
+    dates=pd.to_datetime(train_df['date'])
+    recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
+    recent = recent.dropna(subset=['lag_14'])
+
+    X_train = recent[feature_cols].fillna(0)
+    y_train = recent['sales'].values
+    X_target= target_df[feature_cols].fillna(0)
+
+    model = RandomForestRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        min_samples_leaf=10,
+        max_samples=0.4,
+        n_jobs=-1,
+        random_state=42
+    )
+    if 'weight' in recent.columns:
+        model.fit(X_train, y_train, sample_weight=recent['weight'].fillna(1.0).values)
+    else:
+        model.fit(X_train, y_train)
+
+    preds = model.predict(X_target)
+    preds = np.clip(preds, 0, None) #no negative sales
+    return preds
