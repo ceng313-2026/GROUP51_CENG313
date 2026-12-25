@@ -4,6 +4,7 @@ from src.utils import calculate_metrics
 from sklearn.linear_model import Ridge
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
+from lightgbm import LGBMRegressor
 
 
 def predict_mean_baseline(train_df, target_df): #mean sales per product
@@ -119,6 +120,39 @@ def predict_random_forest(train_df, target_df, feature_cols, n_estimators=60, ma
         random_state=42
     )
     if 'weight' in recent.columns:
+        model.fit(X_train, y_train, sample_weight=recent['weight'].fillna(1.0).values)
+    else:
+        model.fit(X_train, y_train)
+
+    preds = model.predict(X_target)
+    preds = np.clip(preds, 0, None) #no negative sales
+    return preds
+
+
+def predict_lightgbm(train_df, target_df, feature_cols, params=None, use_weights=True, recent_days=365):
+    #train lightgbm on recent window with optional product weights
+    dates=pd.to_datetime(train_df['date'])
+    recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
+    recent = recent.dropna(subset=['lag_14'])
+
+    X_train = recent[feature_cols].fillna(0)
+    y_train = recent['sales'].values
+    X_target= target_df[feature_cols].fillna(0)
+
+    lgb_params = {
+        'objective': 'regression_l1',
+        'n_estimators': 300,
+        'learning_rate': 0.05,
+        'num_leaves': 31,
+        'random_state': 42,
+        'n_jobs': -1,
+        'verbose': -1
+    }
+    if params is not None:
+        lgb_params.update(params)
+
+    model = LGBMRegressor(**lgb_params)
+    if use_weights and 'weight' in recent.columns:
         model.fit(X_train, y_train, sample_weight=recent['weight'].fillna(1.0).values)
     else:
         model.fit(X_train, y_train)
