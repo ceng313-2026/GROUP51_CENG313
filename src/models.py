@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from src.utils import calculate_metrics
 from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
@@ -157,6 +158,24 @@ def predict_lightgbm(train_df, target_df, feature_cols, params=None, use_weights
     else:
         model.fit(X_train, y_train)
 
+    preds = model.predict(X_target)
+    preds = np.clip(preds, 0, None) #no negative sales
+    return preds
+
+
+def predict_ridge_features(train_df, target_df, feature_cols, alpha=1.0, recent_days=365):
+    #re-test ridge from assignment 1 using new lag and rolling features
+    dates=pd.to_datetime(train_df['date'])
+    recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
+    recent = recent.dropna(subset=['lag_14'])
+
+    scaler = StandardScaler()
+    X_train = scaler.fit_transform(recent[feature_cols].fillna(0))
+    y_train = recent['sales'].values
+    X_target= scaler.transform(target_df[feature_cols].fillna(0))
+
+    model = Ridge(alpha=alpha)
+    model.fit(X_train, y_train)
     preds = model.predict(X_target)
     preds = np.clip(preds, 0, None) #no negative sales
     return preds
