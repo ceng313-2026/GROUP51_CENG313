@@ -136,9 +136,10 @@ def predict_lightgbm(train_df, target_df, feature_cols, params=None, use_weights
     recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
     recent = recent.dropna(subset=['lag_14'])
 
-    X_train = recent[feature_cols].fillna(0)
+    #lightgbm handles missing values natively
+    X_train = recent[feature_cols]
     y_train = recent['sales'].values
-    X_target= target_df[feature_cols].fillna(0)
+    X_target= target_df[feature_cols]
 
     lgb_params = {
         'objective': 'regression_l1',
