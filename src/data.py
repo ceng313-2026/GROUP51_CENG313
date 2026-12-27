@@ -147,3 +147,33 @@ def add_calendar_features(df, calendar_df):
     df = df.merge(cal_cols, on=['date', 'warehouse'], how='left')
     return df
 
+
+def add_date_lags(train_df, test_df):
+    #exact calendar day lags (14, 21, 28 days) so missing closed days dont shift weekdays
+    tr =train_df.copy()
+    ts= test_df.copy()
+    tr['is_train']=1
+    ts['is_train']=0
+    tr['original_index'] =np.arange(len(tr))
+    ts['original_index'] =np.arange(len(ts))
+
+    combined = pd.concat([tr, ts], ignore_index=True)
+    del tr, ts
+    combined['date_dt'] = pd.to_datetime(combined['date'])
+
+    past_sales = combined[['unique_id', 'date_dt', 'sales']].copy()
+    for d in [14, 21, 28]:
+        tmp = past_sales.copy()
+        tmp['date_dt'] = tmp['date_dt'] + pd.Timedelta(days=d)
+        tmp = tmp.rename(columns={'sales': f'cal_lag_{d}'})
+        combined = combined.merge(tmp, on=['unique_id', 'date_dt'], how='left')
+        combined[f'cal_lag_{d}'] = combined[f'cal_lag_{d}'].astype('float32')
+
+    combined['cal_lag_mean'] = combined[['cal_lag_14', 'cal_lag_21', 'cal_lag_28']].mean(axis=1).astype('float32')
+    combined = combined.drop(columns=['date_dt'])
+
+    new_train = combined[combined['is_train'] == 1].sort_values('original_index').drop(columns=['is_train', 'original_index']).reset_index(drop=True)
+    new_test = combined[combined['is_train'] == 0].sort_values('original_index').drop(columns=['is_train', 'original_index', 'sales', 'availability'], errors='ignore').reset_index(drop=True)
+    return new_train, new_test
+
+
