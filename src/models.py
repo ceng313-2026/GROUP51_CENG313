@@ -6,6 +6,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
+from xgboost import XGBRegressor
 
 
 def predict_mean_baseline(train_df, target_df): #mean sales per product
@@ -177,6 +178,39 @@ def predict_ridge_features(train_df, target_df, feature_cols, alpha=1.0, recent_
 
     model = Ridge(alpha=alpha)
     model.fit(X_train, y_train)
+    preds = model.predict(X_target)
+    preds = np.clip(preds, 0, None) #no negative sales
+    return preds
+
+
+def predict_xgboost(train_df, target_df, feature_cols, params=None, use_weights=False, recent_days=365):
+    #train xgboost hist on recent window without filling missing lags
+    dates=pd.to_datetime(train_df['date'])
+    recent = train_df[dates > dates.max() - pd.Timedelta(days=recent_days)]
+    recent = recent.dropna(subset=['lag_14'])
+
+    X_train = recent[feature_cols]
+    y_train = recent['sales'].values
+    X_target= target_df[feature_cols]
+
+    xgb_params = {
+        'objective': 'reg:absoluteerror',
+        'tree_method': 'hist',
+        'n_estimators': 600,
+        'learning_rate': 0.05,
+        'max_depth': 8,
+        'random_state': 42,
+        'n_jobs': -1
+    }
+    if params is not None:
+        xgb_params.update(params)
+
+    model = XGBRegressor(**xgb_params)
+    if use_weights and 'weight' in recent.columns:
+        model.fit(X_train, y_train, sample_weight=recent['weight'].fillna(1.0).values)
+    else:
+        model.fit(X_train, y_train)
+
     preds = model.predict(X_target)
     preds = np.clip(preds, 0, None) #no negative sales
     return preds
