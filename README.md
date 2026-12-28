@@ -82,7 +82,7 @@ Re-running linear `Ridge` with the new features lowered its WMAE from 74.92 to 2
 - **2026-11-08:** Submitted `submission_baseline.csv` (`Recent Mean - 28 days` baseline) — Validation WMAE: `31.2676`, Public Score: `32.88808`, Private Score: `31.83556`.
 - **2026-11-09:** Submitted `submission_recent_median.csv` (`Recent Median - 28 days` baseline) — Validation WMAE: `26.7680`, Public Score: `28.87416`, Private Score: `28.26044`.
 - **2026-12-28:** Submitted `submission_final.csv` (`Tuned LightGBM` with calendar-aligned lags) — Validation WMAE: `19.9180`, Public Score: `21.44345`, Private Score: `21.18669` (improving over our best Assignment 1 baseline by ~7.1 points / 25%).
-- Score screenshots are stored in `submissions/` (`kaggle_submission1.png`, `kaggle_submission2.png`, `kaggle_submission3.png`).
+- Score screenshots are stored in `submissions/` (`kaggle_submission1.png`, `kaggle_submission2.png`, `kaggle_submission3.png`, `kaggle_submission_colab.png`).
 
 ## Progress Logs
 
