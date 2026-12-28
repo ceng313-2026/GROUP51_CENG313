@@ -169,7 +169,6 @@ def add_date_lags(train_df, test_df):
         combined = combined.merge(tmp, on=['unique_id', 'date_dt'], how='left')
         combined[f'cal_lag_{d}'] = combined[f'cal_lag_{d}'].astype('float32')
 
-    combined['cal_lag_mean'] = combined[['cal_lag_14', 'cal_lag_21', 'cal_lag_28']].mean(axis=1).astype('float32')
     combined = combined.drop(columns=['date_dt'])
 
     new_train = combined[combined['is_train'] == 1].sort_values('original_index').drop(columns=['is_train', 'original_index']).reset_index(drop=True)
