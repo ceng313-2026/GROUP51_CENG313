@@ -69,13 +69,13 @@ Using the last 28 days worked much better than the full history because sales gr
 | Ridge (Assignment 1 basic) | 74.92 | 113.13 | 397.69 | - | - |
 | Ridge (with new features) | 29.34 | 33.12 | 101.66 | - | - |
 | Recent Median (28 days) | 26.77 | 31.50 | 113.58 | 28.87416 | 28.26044 |
-| Decision Tree (`max_depth=12`) | 25.33 | 29.68 | 101.29 | - | - |
-| XGBoost | 23.84 | 28.36 | 135.83 | - | - |
-| Random Forest | 22.58 | 27.63 | 104.07 | - | - |
+| Decision Tree (`max_depth=12`) | 25.33 | 29.73 | 102.00 | - | - |
+| XGBoost | 23.72 | 28.16 | 134.73 | - | - |
+| Random Forest | 22.33 | 26.67 | 85.83 | - | - |
 | Tuned LightGBM (row-shift lags) | 20.19 | 24.06 | 80.09 | - | - |
 | **Tuned LightGBM (+ calendar-aligned lags)** | **19.92** | **23.67** | **79.03** | **21.44345** | **21.18669** |
 
-Re-running linear `Ridge` with the new features lowered its WMAE from 74.92 to 29.34, showing the direct effect of feature engineering, while non-linear tree ensembles improved WMAE much further. Training `LightGBM` with L1 loss (`objective='regression_l1'`, `use_weights=False`, native `NaN` handling, `800` trees, `learning_rate=0.05`, `num_leaves=127` on a `365`-day window) reached 20.19 on Fold 0, and keeping single `LightGBM` worked better than blending with `XGBoost` (23.84). Adding exact calendar-day lags alongside row-shift lags improved all three rolling folds (3-fold mean WMAE: 28.25 baseline -> 21.03 -> **20.75**; Fold 0: **19.92**). Error analysis by discount level confirmed that the biggest drop comes on `>30%` discount days (WMAE 197.27 -> 85.14), although large promotions remain the hardest and smallest group (801 validation rows).
+Re-running linear `Ridge` with the new features lowered its WMAE from 74.92 to 29.34, showing the direct effect of feature engineering, while non-linear tree ensembles improved WMAE much further. Training `LightGBM` with L1 loss (`objective='regression_l1'`, `use_weights=False`, native `NaN` handling, `800` trees, `learning_rate=0.05`, `num_leaves=127` on a `365`-day window) reached 20.19 on Fold 0, and keeping single `LightGBM` worked better than blending with `XGBoost` (23.72). Adding exact calendar-day lags alongside row-shift lags improved all three rolling folds (3-fold mean WMAE: 28.25 baseline -> 21.03 -> **20.75**; Fold 0: **19.92**). Error analysis by discount level confirmed that the biggest drop comes on `>30%` discount days (WMAE 197.27 -> 85.14), although large promotions remain the hardest and smallest group (801 validation rows).
 
 ## Kaggle Submission History
 
